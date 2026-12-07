@@ -36,15 +36,13 @@ Projekt realizowany w ramach przedmiotu *Technologie Obiektowe* (AGH) – **Etap
 Windows (PowerShell):
 
 ```powershell
-cd hospital
-.\gradlew.bat bootRun
+cd hospital .\gradlew.bat bootRun
 ```
 
 Linux / macOS:
 
 ```bash
-cd hospital
-./gradlew bootRun
+cd hospital ./gradlew bootRun
 ```
 
 Aplikacja startuje na porcie **8080**:
@@ -55,13 +53,11 @@ Aplikacja startuje na porcie **8080**:
 | Swagger UI | http://localhost:8080/swagger-ui.html |
 | Specyfikacja OpenAPI (JSON) | http://localhost:8080/v3/api-docs |
 
-Port można zmienić parametrem: `.\gradlew.bat bootRun --args="--server.port=8081"`.
 
 ### Uruchomienie testów
 
 ```powershell
-cd hospital
-.\gradlew.bat test
+cd hospital .\gradlew.bat test
 ```
 
 Raport HTML z testów: `hospital/build/reports/tests/test/index.html`.
@@ -73,7 +69,7 @@ Raport HTML z testów: `hospital/build/reports/tests/test/index.html`.
 
 ## Architektura
 
-Kod jest zorganizowany **według funkcjonalności** (package-by-feature) – każdy zasób ma własny pakiet z kompletem warstw:
+Kod jest zorganizowany **według funkcjonalności** – każdy zasób ma własny pakiet:
 
 ```
 hospital/src/main/java/pl/edu/agh/to/hospital
@@ -104,7 +100,7 @@ Najważniejsze decyzje projektowe:
 - **Value objects dla identyfikatorów biznesowych.** `Pesel` i `Pwz` hermetyzują format i algorytm sumy kontrolnej. Są zapisywane jako `@Embeddable`, czyli kolumny w tabeli właściciela.
 - **Unikalność na dwóch poziomach.** Serwis sprawdza duplikat przed zapisem i zwraca czytelny komunikat. Dodatkowo kolumny `pesel`, `pwz` i `number` mają ograniczenie `UNIQUE` w bazie, co chroni przed wyścigiem dwóch równoczesnych żądań.
 - **Spójność danych.** Operacje modyfikujące są w `@Transactional`, a cała walidacja odbywa się *przed* zapisem. Nieudana operacja niczego nie zapisuje.
-- **Jednolita obsługa błędów.** `GlobalExceptionHandler` zamienia wyjątki na odpowiedzi w formacie [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457) (`application/problem+json`). Przyczyna błędu jest w polu `detail` i frontend wyświetla ją użytkownikowi.
+- **Jednolita obsługa błędów.** `GlobalExceptionHandler` zamienia wyjątki na odpowiedzi w formacie (`application/problem+json`). Przyczyna błędu jest w polu `detail` i frontend wyświetla ją użytkownikowi.
 - **DTO na wejściu.** Żądania tworzenia (`Create*Request`) są oddzielone od encji, więc klient nie może np. ustawić `id`.
 - **Zasoby adresowane identyfikatorem biznesowym.** Pacjent jest identyfikowany przez PESEL, lekarz przez PWZ, a gabinet przez numer (np. `GET /patients/44051401359`).
 
@@ -182,16 +178,11 @@ classDiagram
     note for Doctor "name, surname: wymagane, niepuste\nspecjalizacja: wymagana"
 ```
 
-Uwagi do diagramu:
-
-- `Pesel` i `Pwz` są **obiektami wartości** (porównywane po wartości, niezmienne). Należą do swojej encji, stąd kompozycja.
-- W etapie 1 pacjenci, lekarze i gabinety są od siebie niezależni. Powiązania między nimi (np. wizyty) dojdą w kolejnych etapach.
-
 ---
 
 ## REST API
 
-Pełny, opisany kontrakt jest dostępny w Swagger UI: http://localhost:8080/swagger-ui.html.
+Pełny, opisany jest dostępny w Swagger UI: http://localhost:8080/swagger-ui.html.
 
 | Metoda | Ścieżka | Opis | Odpowiedzi |
 |---|---|---|---|
@@ -366,8 +357,3 @@ Testy jednostkowe obejmują reguły biznesowe modelu domeny:
 | `DoctorTest` | wymagane imię/nazwisko/PWZ/specjalizacja, przycinanie białych znaków |
 | `RoomTest` | wymagany, niepusty numer gabinetu, przycinanie białych znaków |
 | `HospitalApplicationTests` | poprawne uruchomienie kontekstu Spring |
-
-```powershell
-cd hospital
-.\gradlew.bat test
-```
