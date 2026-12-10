@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
+import pl.edu.agh.to.hospital.patient.dto.CreatePatientRequest;
+import pl.edu.agh.to.hospital.patient.dto.PatientResponse;
 
 import java.util.List;
 
@@ -26,8 +28,10 @@ public class PatientController {
     @GetMapping
     @Operation(summary = "Lista pacjentów", description = "Zwraca wszystkich pacjentów zapisanych w systemie.")
     @ApiResponse(responseCode = "200", description = "Lista pacjentów (może być pusta)")
-    public List<Patient> getPatients(){
-        return patientService.getPatients();
+    public List<PatientResponse> getPatients(){
+        return patientService.getPatients().stream()
+                .map(PatientResponse::from)
+                .toList();
     }
 
     @GetMapping("/{pesel}")
@@ -37,9 +41,9 @@ public class PatientController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Pacjent o podanym numerze PESEL nie istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    public Patient getPatientByPesel(
+    public PatientResponse getPatientByPesel(
             @Parameter(description = "Numer PESEL pacjenta", example = "44051401359") @PathVariable String pesel){
-        return patientService.getPatientByPesel(pesel);
+        return PatientResponse.from(patientService.getPatientByPesel(pesel));
     }
 
     @PostMapping
@@ -51,8 +55,8 @@ public class PatientController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Pacjent o podanym numerze PESEL już istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    public Patient createPatient(@RequestBody CreatePatientRequest request){
-        return patientService.createPatient(request);
+    public PatientResponse createPatient(@RequestBody CreatePatientRequest request){
+        return PatientResponse.from(patientService.createPatient(request));
     }
 
     @DeleteMapping("/{pesel}")
