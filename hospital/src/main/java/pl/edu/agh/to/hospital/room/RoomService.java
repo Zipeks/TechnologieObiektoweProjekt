@@ -4,6 +4,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import pl.edu.agh.to.hospital.exception.ResourceAlreadyExistsException;
 import pl.edu.agh.to.hospital.exception.ResourceNotFoundException;
+import pl.edu.agh.to.hospital.room.dto.CreateRoomRequest;
 
 import java.util.List;
 

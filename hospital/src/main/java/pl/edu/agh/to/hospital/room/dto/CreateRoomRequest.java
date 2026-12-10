@@ -1,4 +1,4 @@
-package pl.edu.agh.to.hospital.room;
+package pl.edu.agh.to.hospital.room.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 

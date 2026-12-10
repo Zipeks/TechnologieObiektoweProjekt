@@ -9,6 +9,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
+import pl.edu.agh.to.hospital.room.dto.CreateRoomRequest;
+import pl.edu.agh.to.hospital.room.dto.RoomResponse;
 
 import java.util.List;
 
@@ -26,8 +28,10 @@ public class RoomController {
     @GetMapping
     @Operation(summary = "Lista gabinetów", description = "Zwraca wszystkie gabinety zapisane w systemie.")
     @ApiResponse(responseCode = "200", description = "Lista gabinetów (może być pusta)")
-    public List<Room> getRooms(){
-        return roomService.getRooms();
+    public List<RoomResponse> getRooms(){
+        return roomService.getRooms().stream()
+                .map(RoomResponse::from)
+                .toList();
     }
 
     @GetMapping("/{number}")
@@ -35,9 +39,9 @@ public class RoomController {
     @ApiResponse(responseCode = "200", description = "Znaleziony gabinet")
     @ApiResponse(responseCode = "404", description = "Gabinet o podanym numerze nie istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    public Room getRoomByNumber(
+    public RoomResponse getRoomByNumber(
             @Parameter(description = "Numer lub oznaczenie gabinetu", example = "101") @PathVariable String number){
-        return roomService.getRoomByNumber(number);
+        return RoomResponse.from(roomService.getRoomByNumber(number));
     }
 
     @PostMapping
@@ -49,8 +53,8 @@ public class RoomController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Gabinet o podanym numerze już istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    public Room createRoom(@RequestBody CreateRoomRequest request){
-        return roomService.createRoom(request);
+    public RoomResponse createRoom(@RequestBody CreateRoomRequest request){
+        return RoomResponse.from(roomService.createRoom(request));
     }
 
     @DeleteMapping("/{number}")
