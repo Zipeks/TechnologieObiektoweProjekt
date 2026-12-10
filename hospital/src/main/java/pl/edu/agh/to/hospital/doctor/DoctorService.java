@@ -3,6 +3,7 @@ package pl.edu.agh.to.hospital.doctor;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import pl.edu.agh.to.hospital.doctor.dto.CreateDoctorRequest;
 import pl.edu.agh.to.hospital.exception.ResourceAlreadyExistsException;
 import pl.edu.agh.to.hospital.exception.ResourceNotFoundException;
 

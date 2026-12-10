@@ -1,6 +1,7 @@
-package pl.edu.agh.to.hospital.doctor;
+package pl.edu.agh.to.hospital.doctor.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
+import pl.edu.agh.to.hospital.doctor.MedicalSpecialty;
 
 @Schema(description = "Dane nowego lekarza")
 public record CreateDoctorRequest(

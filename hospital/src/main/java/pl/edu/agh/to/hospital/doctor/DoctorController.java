@@ -10,6 +10,8 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
+import pl.edu.agh.to.hospital.doctor.dto.CreateDoctorRequest;
+import pl.edu.agh.to.hospital.doctor.dto.DoctorResponse;
 
 import java.util.List;
 
@@ -27,8 +29,10 @@ public class DoctorController {
     @GetMapping
     @Operation(summary = "Lista lekarzy", description = "Zwraca wszystkich lekarzy zapisanych w systemie.")
     @ApiResponse(responseCode = "200", description = "Lista lekarzy (może być pusta)")
-    public List<Doctor> getDoctors(){
-        return doctorService.getDoctors();
+    public List<DoctorResponse> getDoctors(){
+        return doctorService.getDoctors().stream()
+                .map(DoctorResponse::from)
+                .toList();
     }
 
     @GetMapping("/{pwz}")
@@ -38,9 +42,9 @@ public class DoctorController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Lekarz o podanym numerze PWZ nie istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    public Doctor getDoctorByPwz(
+    public DoctorResponse getDoctorByPwz(
             @Parameter(description = "Numer PWZ lekarza", example = "3123456") @PathVariable String pwz){
-        return doctorService.getDoctorByPwz(pwz);
+        return DoctorResponse.from(doctorService.getDoctorByPwz(pwz));
     }
 
     @PostMapping
@@ -52,8 +56,8 @@ public class DoctorController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "409", description = "Lekarz o podanym numerze PWZ już istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
-    public Doctor createDoctor(@RequestBody CreateDoctorRequest request) {
-        return doctorService.createDoctor(request);
+    public DoctorResponse createDoctor(@RequestBody CreateDoctorRequest request) {
+        return DoctorResponse.from(doctorService.createDoctor(request));
     }
 
     @DeleteMapping("/{pwz}")
