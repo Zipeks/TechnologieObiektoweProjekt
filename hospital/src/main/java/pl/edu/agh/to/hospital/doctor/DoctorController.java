@@ -12,6 +12,8 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.annotation.*;
 import pl.edu.agh.to.hospital.doctor.dto.CreateDoctorRequest;
 import pl.edu.agh.to.hospital.doctor.dto.DoctorResponse;
+import pl.edu.agh.to.hospital.duty.DutyService;
+import pl.edu.agh.to.hospital.duty.dto.DutyResponse;
 
 import java.util.List;
 
@@ -21,9 +23,11 @@ import java.util.List;
 public class DoctorController {
 
     private final DoctorService doctorService;
+    private final DutyService dutyService;
 
-    public DoctorController(DoctorService doctorService) {
+    public DoctorController(DoctorService doctorService, DutyService dutyService) {
         this.doctorService = doctorService;
+        this.dutyService = dutyService;
     }
 
     @GetMapping
@@ -45,6 +49,21 @@ public class DoctorController {
     public DoctorResponse getDoctorByPwz(
             @Parameter(description = "Numer PWZ lekarza", example = "3123456") @PathVariable String pwz){
         return DoctorResponse.from(doctorService.getDoctorByPwz(pwz));
+    }
+
+    @GetMapping("/{pwz}/duties")
+    @Operation(summary = "Dyżury lekarza",
+            description = "Zwraca dyżury lekarza o podanym numerze PWZ wraz z gabinetem i terminem, posortowane chronologicznie.")
+    @ApiResponse(responseCode = "200", description = "Lista dyżurów lekarza (może być pusta)")
+    @ApiResponse(responseCode = "400", description = "Niepoprawny numer PWZ",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "404", description = "Lekarz o podanym numerze PWZ nie istnieje",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    public List<DutyResponse> getDoctorDuties(
+            @Parameter(description = "Numer PWZ lekarza", example = "3123456") @PathVariable String pwz){
+        return dutyService.getDutiesByDoctorPwz(pwz).stream()
+                .map(DutyResponse::from)
+                .toList();
     }
 
     @PostMapping
