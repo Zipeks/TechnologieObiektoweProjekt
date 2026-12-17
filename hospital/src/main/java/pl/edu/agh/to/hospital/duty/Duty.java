@@ -81,7 +81,9 @@ public class Duty {
         if (LocalDateTime.of(date, startTime).isBefore(LocalDateTime.now())){
             messages.add("Duty cannot start in the past");
         }
-        if (!startTime.isBefore(endTime)){
+        if (endTime.isBefore(startTime)){
+            messages.add("Duty has to start and end on the same day (end time cannot be past midnight, latest 23:59)");
+        } else if (endTime.equals(startTime)){
             messages.add("End time has to be later than start time");
         } else if (Duration.between(startTime, endTime).toMinutes() < MIN_DUTY_TIMESPAN_IN_MIN){
             messages.add("Duty has to last at least " + MIN_DUTY_TIMESPAN_IN_MIN + " minutes");
