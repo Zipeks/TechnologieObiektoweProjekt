@@ -57,12 +57,24 @@ class DutyTest {
         assertThrows(IllegalArgumentException.class, () -> new Duty(doctor, room, date, start, end));
     }
 
+    @Test
+    void shouldThrowExceptionWhenEndEqualsStart() {
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
+                () -> new Duty(DOCTOR, ROOM, TOMORROW, START, START));
+        assertEquals("End time has to be later than start time", exception.getMessage());
+    }
+
     @ParameterizedTest
-    @CsvSource({"10:00, 10:00", "12:00, 08:00", "23:59, 00:00"})
-    void shouldThrowExceptionWhenEndIsNotAfterStart(LocalTime start, LocalTime end) {
+    @CsvSource({"12:00, 08:00", "23:30, 00:00", "22:00, 06:00"})
+    void shouldThrowExceptionWhenDutyCrossesMidnight(LocalTime start, LocalTime end) {
         IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                 () -> new Duty(DOCTOR, ROOM, TOMORROW, start, end));
-        assertEquals("End time has to be later than start time", exception.getMessage());
+        assertTrue(exception.getMessage().startsWith("Duty has to start and end on the same day"));
+    }
+
+    @Test
+    void shouldCreateDutyEndingAtLatestPossibleTime() {
+        assertDoesNotThrow(() -> new Duty(DOCTOR, ROOM, TOMORROW, LocalTime.of(23, 0), LocalTime.of(23, 59)));
     }
 
     @ParameterizedTest
