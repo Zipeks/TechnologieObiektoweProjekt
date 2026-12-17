@@ -70,32 +70,22 @@ public class Duty {
     public Room getRoom() {return this.room;}
     public LocalDate getDate() {return this.date;}
     public LocalTime getStartTime() {return this.startTime;}
-    public LocalTime getEndTime() {return  this.endTime;}
+    public LocalTime getEndTime() {return this.endTime;}
 
 
     public record DateValidationResult(boolean isSuccessful, List<String> messages){}
     public static DateValidationResult validateDateAndTime(
         LocalDate date, LocalTime startTime, LocalTime endTime
     ){
-        ArrayList<String> messages = new ArrayList<>();
-        boolean isSuccessful = true;
-        if (date.isBefore(LocalDate.now())){
-            messages.add("Date cannot be before today");
-            isSuccessful = false;
-        }
-        if (LocalDateTime.of(date, startTime).isBefore(LocalDateTime.now())
-                || LocalDateTime.of(date, endTime).isBefore(LocalDateTime.now())){
-            messages.add("Starting/ending time has to be later than now");
-            isSuccessful = false;
+        List<String> messages = new ArrayList<>();
+        if (LocalDateTime.of(date, startTime).isBefore(LocalDateTime.now())){
+            messages.add("Duty cannot start in the past");
         }
         if (!startTime.isBefore(endTime)){
-            messages.add("Ending time has to be later than starting date");
-            isSuccessful = false;
+            messages.add("End time has to be later than start time");
+        } else if (Duration.between(startTime, endTime).toMinutes() < MIN_DUTY_TIMESPAN_IN_MIN){
+            messages.add("Duty has to last at least " + MIN_DUTY_TIMESPAN_IN_MIN + " minutes");
         }
-        if (Duration.between(startTime, endTime).toMinutes() < MIN_DUTY_TIMESPAN_IN_MIN){
-            messages.add("Minimum duty duration has to be longer or equal "+MIN_DUTY_TIMESPAN_IN_MIN+" min");
-            isSuccessful = false;
-        }
-        return new DateValidationResult(isSuccessful, messages);
+        return new DateValidationResult(messages.isEmpty(), List.copyOf(messages));
     }
 }
