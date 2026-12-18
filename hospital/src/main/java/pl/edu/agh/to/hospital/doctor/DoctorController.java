@@ -87,6 +87,8 @@ public class DoctorController {
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     @ApiResponse(responseCode = "404", description = "Lekarz o podanym numerze PWZ nie istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Lekarz o podanym numerze PWZ ma przypisany dyżur",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public void deleteDoctorByPwz(
             @Parameter(description = "Numer PWZ lekarza", example = "3123456") @PathVariable String pwz) {
         doctorService.deleteDoctorByPwz(pwz);
