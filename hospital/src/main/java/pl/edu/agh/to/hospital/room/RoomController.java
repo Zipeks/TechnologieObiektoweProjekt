@@ -80,6 +80,8 @@ public class RoomController {
     @ApiResponse(responseCode = "204", description = "Gabinet został usunięty")
     @ApiResponse(responseCode = "404", description = "Gabinet o podanym numerze nie istnieje",
             content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
+    @ApiResponse(responseCode = "409", description = "Gabinet o podanym numerze ma przypisany dyżur",
+            content = @Content(mediaType = "application/problem+json", schema = @Schema(implementation = ProblemDetail.class)))
     public void deleteRoom(
             @Parameter(description = "Numer lub oznaczenie gabinetu", example = "101") @PathVariable String number){
         roomService.deleteRoom(number);
