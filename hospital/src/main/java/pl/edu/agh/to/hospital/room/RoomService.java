@@ -26,26 +26,36 @@ public class RoomService {
     }
 
     public Room getRoomByNumber(String number){
-        return roomRepository.findByNumber(number)
-                .orElseThrow(() -> new ResourceNotFoundException("Room with number " + number + " does not exist"));
+        String validatedNumber = validateNumber(number);
+        return roomRepository.findByNumber(validatedNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Room with number " + validatedNumber + " does not exist"));
     }
 
     @Transactional
     public Room createRoom(CreateRoomRequest request){
-        if (roomRepository.existsByNumber(request.number())){
-            throw  new ResourceAlreadyExistsException("Room with number " + request.number() + " already exists");
+        String validatedNumber = validateNumber(request.number());
+        if (roomRepository.existsByNumber(validatedNumber)){
+            throw new ResourceAlreadyExistsException("Room with number " + validatedNumber + " already exists");
         }
-        Room room = new Room(request.number());
+        Room room = new Room(validatedNumber);
         return roomRepository.save(room);
     }
 
     @Transactional
     public void deleteRoom(String number){
-        Room room = roomRepository.findByNumber(number)
-                .orElseThrow(() -> new ResourceNotFoundException("Room with number " + number + " does not exist"));
+        String validatedNumber = validateNumber(number);
+        Room room = roomRepository.findByNumber(validatedNumber)
+                .orElseThrow(() -> new ResourceNotFoundException("Room with number " + validatedNumber + " does not exist"));
         if (dutyRepository.existsByRoom(room)) {
-            throw new ResourceInUseException("Cannot delete room with number " + number + " because it has assigned duties");
+            throw new ResourceInUseException("Cannot delete room with number " + validatedNumber + " because it has assigned duties");
         }
         roomRepository.delete(room);
+    }
+
+    private static String validateNumber(String number) {
+        if (number == null || number.isBlank()) {
+            throw new IllegalArgumentException("Room number cannot be blank");
+        }
+        return number.trim();
     }
 }

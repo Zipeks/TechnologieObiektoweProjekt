@@ -2,6 +2,9 @@ package pl.edu.agh.to.hospital.room;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -58,5 +61,15 @@ class RoomServiceTest {
 
         verifyNoInteractions(dutyRepository);
         verify(roomRepository, never()).delete(any());
+    }
+
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {"   "})
+    void shouldThrowIllegalArgumentWhenRoomNumberIsBlank(String invalidNumber) {
+        assertThrows(IllegalArgumentException.class, () -> roomService.getRoomByNumber(invalidNumber));
+        assertThrows(IllegalArgumentException.class, () -> roomService.deleteRoom(invalidNumber));
+
+        verifyNoInteractions(roomRepository, dutyRepository);
     }
 }
