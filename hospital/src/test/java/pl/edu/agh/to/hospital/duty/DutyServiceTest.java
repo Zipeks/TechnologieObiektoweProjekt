@@ -61,6 +61,13 @@ class DutyServiceTest {
     }
 
     @Test
+    void shouldThrowExceptionWhenDoctorDoesNotExist() {
+        when(doctorService.getDoctorByPwz("3123456")).thenThrow(new ResourceNotFoundException("Doctor not found"));
+        assertThrows(ResourceNotFoundException.class, () -> dutyService.createDuty(REQUEST));
+        verifyNoInteractions(dutyRepository);
+    }
+
+    @Test
     void shouldThrowExceptionWhenRoomDoesNotExist() {
         when(roomService.getRoomByNumber("101")).thenThrow(new ResourceNotFoundException("Room not found"));
         assertThrows(ResourceNotFoundException.class, () -> dutyService.createDuty(REQUEST));
