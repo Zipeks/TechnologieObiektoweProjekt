@@ -100,4 +100,17 @@ class DutyRepositoryTest {
         assertTrue(dutyRepository.existsByDoctor(doctor));
         assertTrue(dutyRepository.existsByRoom(room));
     }
+
+    @Test
+    void shouldReturnFalseForDoctorAndRoomAfterDutyIsDeleted() {
+        Duty duty = saveDuty(TOMORROW, 10, 12);
+        assertTrue(dutyRepository.existsByDoctor(doctor));
+        assertTrue(dutyRepository.existsByRoom(room));
+
+        dutyRepository.delete(duty);
+        dutyRepository.flush();
+
+        assertFalse(dutyRepository.existsByDoctor(doctor));
+        assertFalse(dutyRepository.existsByRoom(room));
+    }
 }
