@@ -247,6 +247,15 @@ dd {
     font-weight: 600;
 }
 
+.related {
+    margin-top: 20px;
+}
+
+.related h3 {
+    margin: 0 0 8px;
+    font-size: 1rem;
+}
+
 footer {
     padding: 24px;
     font-size: 0.875rem;

@@ -16,6 +16,20 @@ const SPECIALTIES = {
 
 const valueOf = field => (field !== null && typeof field === 'object' ? field.value : field);
 
+const formatDate = date => date.split('-').reverse().join('.');
+const formatTime = time => time.slice(0, 5);
+const describeDoctor = doctor => `${doctor.name} ${doctor.surname} (PWZ ${valueOf(doctor.pwz)})`;
+const termOf = duty => `${formatDate(duty.date)}, ${formatTime(duty.startTime)}–${formatTime(duty.endTime)}`;
+
+const DUTY_COLUMNS = {
+    id: {label: 'ID', value: duty => duty.id},
+    doctor: {label: 'Lekarz', value: duty => describeDoctor(duty.doctor)},
+    room: {label: 'Gabinet', value: duty => duty.room.number},
+    date: {label: 'Dzień', value: duty => formatDate(duty.date)},
+    start: {label: 'Od', value: duty => formatTime(duty.startTime)},
+    end: {label: 'Do', value: duty => formatTime(duty.endTime)},
+};
+
 const RESOURCES = [
     {
         id: 'patients',
@@ -58,6 +72,12 @@ const RESOURCES = [
             {label: 'PWZ', value: doctor => valueOf(doctor.pwz)},
             {label: 'Specjalizacja', value: doctor => SPECIALTIES[doctor.medicalSpecialty] ?? doctor.medicalSpecialty},
         ],
+        related: {
+            title: 'Dyżury lekarza',
+            path: 'duties',
+            emptyText: 'Lekarz nie ma przypisanych dyżurów.',
+            columns: [DUTY_COLUMNS.room, DUTY_COLUMNS.date, DUTY_COLUMNS.start, DUTY_COLUMNS.end],
+        },
     },
     {
         id: 'rooms',
@@ -74,6 +94,29 @@ const RESOURCES = [
             {label: 'ID', value: room => room.id},
             {label: 'Numer', value: room => room.number},
         ],
+        related: {
+            title: 'Dyżury w gabinecie',
+            path: 'duties',
+            emptyText: 'Gabinet nie ma przypisanych dyżurów.',
+            columns: [DUTY_COLUMNS.doctor, DUTY_COLUMNS.date, DUTY_COLUMNS.start, DUTY_COLUMNS.end],
+        },
+    },
+    {
+        id: 'duties',
+        title: 'Dyżury',
+        addTitle: 'Dodaj dyżur',
+        endpoint: '/duties',
+        emptyText: 'Brak dyżurów.',
+        keyOf: duty => duty.id,
+        describe: duty => `dyżur ${duty.doctor.name} ${duty.doctor.surname} w gabinecie ${duty.room.number} (${termOf(duty)})`,
+        fields: [
+            {name: 'doctorPwz', label: 'Lekarz', source: {endpoint: '/doctors', value: doctor => valueOf(doctor.pwz), label: describeDoctor}},
+            {name: 'roomNumber', label: 'Gabinet', source: {endpoint: '/rooms', value: room => room.number, label: room => room.number}},
+            {name: 'date', label: 'Dzień', type: 'date'},
+            {name: 'startTime', label: 'Od', type: 'time'},
+            {name: 'endTime', label: 'Do', type: 'time'},
+        ],
+        columns: Object.values(DUTY_COLUMNS),
     },
 ];
 
@@ -122,6 +165,17 @@ function el(tag, attributes = {}, ...children) {
 
 const text = value => (value === null || value === undefined ? '—' : String(value));
 
+const placeholderOption = () => el('option', {value: ''}, '— wybierz —');
+
+function simpleTable(columns, items, emptyText) {
+    const rows = items.length === 0
+        ? [el('tr', {}, el('td', {colspan: String(columns.length), class: 'empty'}, emptyText))]
+        : items.map(item => el('tr', {}, ...columns.map(column => el('td', {}, text(column.value(item))))));
+    return el('table', {},
+        el('thead', {}, el('tr', {}, ...columns.map(column => el('th', {}, column.label)))),
+        el('tbody', {}, ...rows));
+}
+
 class ResourceView {
 
     constructor(resource) {
@@ -154,11 +208,11 @@ class ResourceView {
     createForm() {
         const labels = this.resource.fields.map(field => {
             const id = `${this.resource.id}-${field.name}`;
-            const input = field.options
+            const input = field.options || field.source
                 ? el('select', {id, name: field.name},
-                    el('option', {value: ''}, '— wybierz —'),
-                    ...Object.entries(field.options).map(([value, label]) => el('option', {value}, label)))
-                : el('input', {id, name: field.name, type: 'text', placeholder: field.placeholder ?? ''});
+                    placeholderOption(),
+                    ...Object.entries(field.options ?? {}).map(([value, label]) => el('option', {value}, label)))
+                : el('input', {id, name: field.name, type: field.type ?? 'text', placeholder: field.placeholder ?? ''});
             return el('label', {for: id}, field.label, input);
         });
 
@@ -173,8 +227,9 @@ class ResourceView {
         const body = {};
         for (const field of this.resource.fields) {
             const value = formData.get(field.name);
-            // pusta lista rozwijana = brak wartości, backend zwróci czytelny komunikat
-            body[field.name] = field.options && value === '' ? null : value;
+            // pusta lista rozwijana, data lub godzina = brak wartości, backend zwróci czytelny komunikat
+            const isPlainText = !field.options && !field.source && !field.type;
+            body[field.name] = !isPlainText && value === '' ? null : value;
         }
 
         try {
@@ -189,10 +244,25 @@ class ResourceView {
 
     async refresh() {
         try {
+            await this.loadOptions();
             const items = await api('GET', this.resource.endpoint);
             this.renderRows(items);
         } catch (error) {
             this.showMessage(`Nie udało się pobrać listy: ${error.message}`, 'error');
+        }
+    }
+
+    // listy wyboru zasilane z API (np. lekarze i gabinety w formularzu dyżuru)
+    async loadOptions() {
+        for (const field of this.resource.fields.filter(field => field.source)) {
+            const select = this.form.elements[field.name];
+            const selected = select.value;
+            const items = await api('GET', field.source.endpoint);
+            select.replaceChildren(placeholderOption(),
+                ...items.map(item => el('option', {value: field.source.value(item)}, field.source.label(item))));
+            if ([...select.options].some(option => option.value === selected)) {
+                select.value = selected;
+            }
         }
     }
 
@@ -216,7 +286,7 @@ class ResourceView {
     async showDetails(item) {
         try {
             const entity = await api('GET', this.urlOf(item));
-            this.details.replaceChildren(
+            const sections = [
                 el('div', {class: 'card-header'},
                     el('h2', {}, `Szczegóły: ${this.resource.describe(entity)}`),
                     el('button', {type: 'button', class: 'secondary', onclick: () => this.hideDetails()}, 'Zamknij')),
@@ -224,12 +294,26 @@ class ResourceView {
                     ...this.resource.columns.flatMap(column => [
                         el('dt', {}, column.label),
                         el('dd', {}, text(column.value(entity))),
-                    ])));
+                    ])),
+            ];
+            if (this.resource.related) {
+                sections.push(await this.relatedSection(entity));
+            }
+            this.details.replaceChildren(...sections);
             this.details.hidden = false;
         } catch (error) {
             this.showMessage(error.message, 'error');
             await this.refresh();
         }
+    }
+
+    // np. dyżury w szczegółach lekarza lub gabinetu
+    async relatedSection(entity) {
+        const {title, path, emptyText, columns} = this.resource.related;
+        const items = await api('GET', `${this.urlOf(entity)}/${path}`);
+        return el('div', {class: 'related'},
+            el('h3', {}, title),
+            simpleTable(columns, items, emptyText));
     }
 
     hideDetails() {
